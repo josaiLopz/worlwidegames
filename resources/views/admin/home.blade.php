@@ -1,0 +1,82 @@
+<!--Sitio del administrador-->
+@include('admin.admin')
+
+@section('content')
+<head>
+<link rel="stylesheet" href="{{ asset('css/contenido.css') }}" rel="stylesheet"></head>
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header">{{ ('Seguimiento de transacciones') }}</div>
+
+                <div class="card-body">
+
+                            
+                    <form action="{{ route('pedido.filtrar') }}" method="post">
+                    @csrf
+                        <div class="row">
+                            <div class="col">
+                                <label for="">Buscar por:</label>
+                            </div>
+                            <div class="col">
+                                <select name="opc" id="opc" class="form-control">
+                                    <option value="fecha">Fecha</option>
+                                    <option value="estado">Estado</option>
+                                </select>
+                            </div>
+                            <div class="col">
+                                <input class="form-control" type="text" name="valor">
+                            </div>
+                            <div class="col">
+                                <button class = "btn btn-primary btn-sm" type="submit">Buscar</button>
+                            </div>
+                        </div>    
+                    </form> 
+                    
+                    <table class="table table-striped table-hover">
+                           
+                        <thead>
+                            <tr class="text-center">
+                                <th>Cliente</th>
+                                <th>#Pedido</th>
+                                <th>Fecha</th>
+                                <th>Estado</th>
+                                <th colspan="2">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($pedidos as $pedido)
+                                <form action="{{ route('pedido.seguimiento') }}" method="post">
+                                @csrf
+                                    <input type="hidden" name="pedido_id" value="{{ $pedido->id }}">
+                                    <tr>
+                                        <td>{{ $pedido->cliente }}</td>
+                                        <td>{{ $pedido->id }}</td>
+                                        <td>{{ $pedido->fecha }}</td>
+                                        <td>
+                                            <div class="form-group">
+                                                <select class="form-control form-control-sm" name="estado" id="estado">
+                                                    <option value="{{ $pedido->estado }}">{{ $pedido->estado }}</option>
+                                                    <option value="pagado">Pagado</option>
+                                                    <option value="enviado">Enviado</option>
+                                                    <option value="entregado">Entregado</option>
+                                                </select>
+                                            </div>
+                                        </td>
+                                        <td colspan="2" class="text-center">
+                                            <a class="btn btn-primary btn-sm" href="{{ route('pedido_item', $pedido->id) }}">Mostrar productos</a>
+                                            <button type="submit" class="btn btn-primary btn-sm">Guardar</button>
+                                        </td>
+                                    </tr>
+                                </form>
+                            @endforeach
+                        </tbody>
+                    </table>
+                    @yield('item')
+                    {{ $pedidos->links() }}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

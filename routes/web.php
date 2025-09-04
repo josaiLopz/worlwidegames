@@ -1,0 +1,79 @@
+<?php
+use App\Http\Controllers\WelcomeController;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', function () {
+    return view('welcome');
+});
+
+Auth::routes();
+
+Route::get('/', [WelcomeController::class, 'index'])->name('welcome');
+Auth::routes();
+Route::get('/home', [App\Http\Controllers\HomeController::class, 'index'])->name('home');
+Route::post('/carrito/agregar', [App\Http\Controllers\CarritoController::class, 'agregar'])->name('carrito.agregar');
+Route::get('/carrito/mostrar', [App\Http\Controllers\CarritoController::class, 'mostrar'])->name('carrito.mostrar');
+Route::post('/carrito/modificar', [App\Http\Controllers\CarritoController::class, 'modificar'])->name('carrito.modificar');
+Route::post('/carrito/eliminar', [App\Http\Controllers\CarritoController::class, 'eliminar'])->name('carrito.eliminar');
+Route::post('/pago/index', [App\Http\Controllers\PagoController::class, 'index'])->name('pago.index');
+Route::get('/perfil/editar', [App\Http\Controllers\PerfilController::class, 'editar'])->name('perfil.editar');
+Route::post('/perfil/registrar', [App\Http\Controllers\PerfilController::class, 'registrar'])->name('perfil.registrar');
+Route::get('/perfil/modificar', [App\Http\Controllers\PerfilController::class, 'modificar'])->name('perfil.modificar');
+Route::post('/pago/aplicardescuento', [App\Http\Controllers\PagoController::class, 'aplicarDescuento'])->name('pago.aplicardescuento');
+Route::post('/paymets/pay', [App\Http\Controllers\PaymentController::class, 'pay'])->name('pay');
+Route::get('paymets/approval', [App\Http\Controllers\PaymentController::class, 'approval'])->name('approval');
+Route::get('paymets/cancelled', [App\Http\Controllers\PaymentController::class, 'cancelled'])->name('cancelled');
+
+
+Route::get('/admin/login', function(){
+    return view('admin/login');
+});
+Route::post('/admin/login', [App\Http\Controllers\admin\LoginController::class, 'login'])->name('admin.login');
+
+Route::group(['middleware'=> ['is_admin']], function(){
+    Route::get('/admin/home', [App\Http\Controllers\admin\PedidoController::class, 'index'])->name('pedido.index');
+    Route::get('admin/item/{id}', [App\Http\Controllers\admin\PedidoController::class, 'mostrar'])->name('pedido_item');
+    Route::post('/admin/pedido/seguimiento', [App\Http\Controllers\admin\PedidoController::class, 'seguimiento'])->name('pedido.seguimiento');
+    Route::post('/admin/pedido/filtrar', [App\Http\Controllers\admin\PedidoController::class, 'filtrar'])->name('pedido.filtrar');
+    Route::get('/admin/producto/index', [App\Http\Controllers\admin\ProductoController::class, 'index'])->name('producto.index');
+    // Route::get('/admin/cliente/index', [App\Http\Controllers\admin\ClienteController::class, 'index'])->name('cliente.index');
+    Route::post('/admin/producto/filtrar', [App\Http\Controllers\admin\ProductoController::class, 'filtrar'])->name('producto.filtrar');
+    Route::get('/admin/producto/agregar', function(){
+        return view('admin.formularioProducto');
+    })->name('producto.agregar');
+    Route::post('/admin/producto/registrar', [App\Http\Controllers\admin\ProductoController::class, 'registrar'])->name('producto.registrar');
+    Route::post('/admin/producto/eliminar', [App\Http\Controllers\admin\ProductoController::class, 'eliminar'])->name('producto.eliminar');
+});
+
+
+
+
+
+
+
+
+
+
+// Route::get('/admin/login', function(){
+//     return view('admin/login');
+// });
+// Route::post('/admin/login', [App\Http\Controllers\admin\LoginController::class, 'login'])->name('admin.login');
+
+// Route::group(['middleware'=> ['is_admin']], function(){
+//     Route::get('/admin/home', 'App\Http\Controllers\admin\PedidoController@index')->name('pedido.index');
+//     Route::get('admin/item/{id}', 'App\Http\Controllers\admin\ItemPedidoController@mostrar')->name('pedido_item.');
+//     Route::post('/admin/pedido/seguimiento', 'App\Http\Controllers\admin\PedidoController@seguimiento')->name('pedido.seguimiento');
+// });
+
+// Route::post('/admin/login', [App\Http\Controllers\admin\LoginController::class, 'login'])->name('admin.login');
+
+
+// Route::group(['middleware'=> ['is_admin']], function(){
+//     Route::get('/admin/home', 'App\Http\Controllers\admin\PedidoController@index')->name('pedido.index');
+// });
+// Route::post('/admin/login', [App\Http\Controllers\admin\LoginController::class, 'login'])->name('admin.login');
+
+// Route::group(['middleware'=> ['is_admin']], function(){
+//     Route::get('/admin/home', 'App\Http\Controllers\admin\PedidoController@index')->name('pedido.index');
+// });
