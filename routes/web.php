@@ -37,13 +37,21 @@ Route::group(['middleware'=> ['is_admin']], function(){
     Route::post('/admin/pedido/seguimiento', [App\Http\Controllers\admin\PedidoController::class, 'seguimiento'])->name('pedido.seguimiento');
     Route::post('/admin/pedido/filtrar', [App\Http\Controllers\admin\PedidoController::class, 'filtrar'])->name('pedido.filtrar');
     Route::get('/admin/producto/index', [App\Http\Controllers\admin\ProductoController::class, 'index'])->name('producto.index');
-    // Route::get('/admin/cliente/index', [App\Http\Controllers\admin\ClienteController::class, 'index'])->name('cliente.index');
+    Route::get('/admin/cliente/index', [App\Http\Controllers\admin\ClienteController::class, 'index'])->name('cliente.index');
+    Route::post('/admin/cliente/filtrar', [App\Http\Controllers\admin\ClienteController::class, 'filtrar'])->name('cliente.filtrar');
+    Route::get('/admin/cliente/agregar', [App\Http\Controllers\Admin\ClienteController::class, 'crear'])
+    ->name('cliente.agregar');
+    Route::post('/admin/cliente/registrar', [App\Http\Controllers\admin\ClienteController::class, 'registrar'])->name('cliente.registrar');
+    Route::post('/admin/cliente/eliminar', [App\Http\Controllers\admin\ClienteController::class, 'eliminar'])->name('cliente.eliminar');
+    Route::get('/admin/cliente/editar/{id}', [App\Http\Controllers\admin\ClienteController::class, 'editar'])->name('cliente.editar');
+
     Route::post('/admin/producto/filtrar', [App\Http\Controllers\admin\ProductoController::class, 'filtrar'])->name('producto.filtrar');
     Route::get('/admin/producto/agregar', function(){
         return view('admin.formularioProducto');
     })->name('producto.agregar');
     Route::post('/admin/producto/registrar', [App\Http\Controllers\admin\ProductoController::class, 'registrar'])->name('producto.registrar');
     Route::post('/admin/producto/eliminar', [App\Http\Controllers\admin\ProductoController::class, 'eliminar'])->name('producto.eliminar');
+    Route::get('/admin/producto/editar/{id}', [App\Http\Controllers\admin\ProductoController::class, 'editar'])->name('producto.editar');
 });
 
 

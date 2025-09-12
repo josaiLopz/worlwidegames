@@ -1,9 +1,6 @@
-<!--Sitio del administrador-->
-@include('admin.admin')
+@extends('admin.admin')
 
 @section('content')
-<head>
-<link rel="stylesheet" href="{{ asset('css/contenido.css') }}" rel="stylesheet"></head>
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-md-12">
@@ -56,12 +53,13 @@
                                         <td>{{ $pedido->fecha }}</td>
                                         <td>
                                             <div class="form-group">
-                                                <select class="form-control form-control-sm" name="estado" id="estado">
+                                                <select class="form-control form-control-sm estado-select" name="estado" id="estado">
                                                     <option value="{{ $pedido->estado }}">{{ $pedido->estado }}</option>
                                                     <option value="pagado">Pagado</option>
                                                     <option value="enviado">Enviado</option>
                                                     <option value="entregado">Entregado</option>
                                                 </select>
+                                                <input type="text" name="numero_guia" class="form-control form-control-sm mt-2 numero-guia-input" placeholder="Número de guía" value="{{ $pedido->numero_guia }}" style="display:none;">
                                             </div>
                                         </td>
                                         <td colspan="2" class="text-center">
@@ -80,3 +78,22 @@
         </div>
     </div>
 </div>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.estado-select').forEach(function(select) {
+            select.addEventListener('change', function () {
+                let input = this.closest('.form-group').querySelector('.numero-guia-input');
+                if (this.value === 'enviado') {
+                    input.style.display = 'block';
+                }else{
+                    input.style.display = 'none';
+                }
+            });
+            let input = select.closest('.form-group').querySelector('.numero-guia-input');
+            if (select.value === 'enviado' && input.value) {
+                input.style.display = 'block';               
+            }
+            });
+        });
+</script>
+@endsection

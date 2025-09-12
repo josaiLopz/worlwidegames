@@ -13,8 +13,8 @@ class PedidoController extends Controller
     {
         $pedidos = DB::table('pedidos')
             ->join('users', 'users.id', '=', 'pedidos.user_id')
-            ->select('pedidos.id', 'pedidos.estado', 'pedidos.fecha', 'users.name as cliente')
-            ->paginate(1);
+            ->select('pedidos.id', 'pedidos.estado', 'pedidos.fecha', 'pedidos.numero_guia', 'users.name as cliente')
+            ->paginate(10);
 
         return view('admin.home', ['pedidos' => $pedidos]);
     }
@@ -29,8 +29,8 @@ class PedidoController extends Controller
             'productos' => $items,
             'pedidos' => DB::table('pedidos')
                 ->join('users', 'users.id', '=', 'pedidos.user_id')
-                ->select('pedidos.id', 'pedidos.estado', 'pedidos.fecha', 'users.name as cliente')
-                ->paginate(1)
+                ->select('pedidos.id', 'pedidos.estado', 'pedidos.fecha', 'pedidos.numero_guia','users.name as cliente')
+                ->paginate(10)
         ]);
     }
     public function seguimiento(Request $request)
@@ -40,6 +40,12 @@ class PedidoController extends Controller
 
     $pedido = Pedido::findOrFail($pedido_id);
     $pedido->estado = $estado;
+
+    if ($estado == 'enviado') {
+        $pedido->numero_guia = $request->numero_guia;
+    }else {
+        $pedido->numero_guia = null;
+    }
     $pedido->save();
 
     $pedidos = Pedido::paginate(10); 
@@ -47,22 +53,44 @@ class PedidoController extends Controller
     return view('admin.home', compact('pedidos'))
         ->with('success', 'Estado actualizado correctamente');
 }
- public function filtrar(Request $request)
-    {
-        $opc = $request->opc;
-        $valor = $request->valor;
-        $operador = '=';
-        if($opc == 'fecha')
-        {
-            $operador = '>'; 
-        }
-        
-        $pedidos = DB::table('pedidos')
-            ->join('users','users.id','=','pedidos.user_id')
-            ->select('pedidos.id','pedidos.estado','pedidos.fecha','users.name as cliente')
-            ->where($opc,$operador,$valor)
-            ->paginate(15);
-        return view('admin.home',['pedidos'=>$pedidos]);
+public function filtrar(Request $request)
+{
+    $opc = $request->opc;
+    $valor = $request->valor;
+    $operador = '=';
 
+    if ($opc == 'fecha') {
+        $operador = '>';
     }
+
+    $query = DB::table('pedidos')
+        ->join('users', 'users.id', '=', 'pedidos.user_id')
+        ->select('pedidos.id','pedidos.estado','pedidos.fecha','pedidos.numero_guia', 'users.name as cliente');
+
+    if (!empty($valor)) {
+        $query->where($opc, $operador, $valor);
+    }
+
+    $pedidos = $query->paginate(10);
+
+    return view('admin.home', ['pedidos' => $pedidos]);
+}
+//  public function filtrar(Request $request)
+//     {
+//         $opc = $request->opc;
+//         $valor = $request->valor;
+//         $operador = '=';
+//         if($opc == 'fecha')
+//         {
+//             $operador = '>'; 
+//         }
+        
+//         $pedidos = DB::table('pedidos')
+//             ->join('users','users.id','=','pedidos.user_id')
+//             ->select('pedidos.id','pedidos.estado','pedidos.fecha','users.name as cliente')
+//             ->where($opc,$operador,$valor)
+//             ->paginate(15);
+//         return view('admin.home',['pedidos'=>$pedidos]);
+
+//     }
 }

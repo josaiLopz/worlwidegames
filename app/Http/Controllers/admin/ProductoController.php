@@ -13,7 +13,7 @@ class ProductoController extends Controller
     public function index()
     {
         $productos = DB::table('productos')
-        ->paginate(15);
+        ->paginate(11);
         return view('admin.producto', ['productos' => $productos]);
     }
     public function eliminar(Request $request)
@@ -43,27 +43,58 @@ class ProductoController extends Controller
 
         $productos = DB::table('productos')
         ->where($opc,$operador,$valor)
-        ->paginate(15);
+        ->paginate(10);
         return view('admin.producto', ['productos' => $productos]);
     }
-    public function registrar(Request $request)
+       public function registrar(Request $request)
     {
-        $imagen = new Imagen();
         $producto = new Producto();
-        
+
         $nombre = $request->nombre;
         $precio = $request->precio;
         $descripcion = $request->descripcion;
-        $ruta = $request->file('imagen')->store('img/productos');
-        $imagen->ruta = $ruta;
-        $imagen->descripcion = $request->descImagen;
-        
+
+        if (isset($request->producto_id))
+        {
+            $id = $request->producto_id;
+            $producto = Producto::find($id);
+        }
+
         $producto->nombre = $nombre;
         $producto->precio = $precio;
         $producto->descripcion = $descripcion;
         $producto->save();
-        $producto->imagenes()->save($imagen);
+
+        foreach($request->descImagen as $clave => $valor )
+        {
+            $imagen = new Imagen(); 
+            if (isset($request->idImagen[$clave]))
+            {
+                $id = $request->idImagen[$clave];
+                $imagen = Imagen::find($id);
+            }
+            
+            $imagen->descripcion = $valor;
+            
+            
+            if (isset($request->imagen[$clave]))
+            {
+                $campo = $request->imagen[$clave];
+                
+                $ruta = $campo->store('img/productos');
+                $imagen->ruta = $ruta;
+            }
+            $producto->imagenes()->save($imagen);
+            
+        }
         
         return redirect()->route('producto.index');
+
     }
+    public function editar(Request $request)
+    {
+        $producto = Producto::findOrFail($request->id);
+        return view('admin.formularioProducto', ['producto' => $producto]);
+    }
+        
 }

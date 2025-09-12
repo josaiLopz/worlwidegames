@@ -51,7 +51,7 @@
                                         <td>{{ $producto->precio }}</td>
 
                                         <td colspan="2" class="text-center">
-                                            <a href="" class="btn btn-primary btn-sm">Editar</a>
+                                            <a href="/admin/producto/editar/{{ $producto->id }}" role="button" class="btn btn-primary btn-sm">Editar</a>
                                             <button type="submit" class="btn btn-danger btn-sm">Eliminar</button>
                                         </td>
                                     </tr>
@@ -59,7 +59,7 @@
                                @endforeach
                         </tbody>
                     </table>
-                     {{ $productos->links()}}
+                     {{ $productos->links('pagination::bootstrap-5')}}
                 </div>
                 <div class="card-footer">
                     <a href="{{ route('producto.agregar') }}" class="btn btn-primary">Agregar producto</a>
