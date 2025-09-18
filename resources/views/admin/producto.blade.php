@@ -18,10 +18,11 @@
                                     <option value="nombre">Nombre</option>
                                     <option value="descripcion">Descripción</option>
                                     <option value="precio">Precio</option>
+                                    <option value="categoria_id">Categoría</option>
                                 </select>
                             </div>
-                            <div class="col">
-                                <input class="form-control" type="text" name="valor">
+                            <div class="col-md-5">
+                            <input type="text" name="valor" class="form-control" placeholder="Valor o ID de categoría">
                             </div>
                             <div class="col">
                                 <button class = "btn btn-primary btn-sm" type="submit">Buscar</button>
@@ -34,8 +35,9 @@
                                 <th>Clave</th>
                                 <th>Nombre</th>
                                 <th>Descripción</th>
+                                <th>Categoría</th>
                                 <th>Precio</th>
-                                <th>Cantidad</th>
+                                <th>Stock</th> 
                                 <th>Categoria</th>
                                 <th colspan="2">Acciones</th>
                             </tr>
@@ -48,8 +50,9 @@
                                         <td>{{ $producto->id }}</td>
                                         <td>{{ $producto->nombre }}</td>
                                         <td>{{ $producto->descripcion }}</td>
+                                        <td>{{ optional($producto->categoria)->nombre ?? '—' }}</td>
                                         <td>{{ $producto->precio }}</td>
-
+                                        <td>{{ $producto->stock }}</td>
                                         <td colspan="2" class="text-center">
                                             <a href="/admin/producto/editar/{{ $producto->id }}" role="button" class="btn btn-primary btn-sm">Editar</a>
                                             <button type="submit" class="btn btn-danger btn-sm">Eliminar</button>

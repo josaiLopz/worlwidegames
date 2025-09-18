@@ -12,6 +12,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('productos', function (Blueprint $table) {
+            // $table->foreign('category_id')
+            $table->foreign('categoria_id')
+            ->nullable()
+            ->constrained('categorias')
+            ->nullOnDelete();
             $table->bigIncrements('id');
             $table->string('nombre');
             $table->string('descripcion');
@@ -25,6 +30,8 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('productos');
+        Schema::dropIfExists('productos', function (Blueprint $table) {
+            $table->dropConstrainedForeignId('category_id');
+        });
     }
 };

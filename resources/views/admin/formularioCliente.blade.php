@@ -53,7 +53,7 @@
                              
                                 <div class="text-center">
                                     <button class = "btn btn-primary btn-sm" type="submit">Registrar</button>
-                                    <a href="/admin/cliente" class="btn btn-danger btn-sm">Cancelar</a>
+                                    <a href="/admin/cliente/index" class="btn btn-danger btn-sm">Cancelar</a>
                                 </div>
                             </form> 
                         </div>

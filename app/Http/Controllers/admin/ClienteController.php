@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace App\Http\Controllers\admin;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
@@ -65,7 +65,7 @@ class ClienteController extends Controller
         }
         catch (\Exception $exception)
         {
-            return redirect()->route('Cliente_index')
+            return redirect()->route('cliente.index')
             ->withErrors(['message' => 'Usuario asociado al carrito']);
         }
 
@@ -89,13 +89,9 @@ class ClienteController extends Controller
             $operador = '=';
                 break;
         }
-        
         $users = DB::table('users')
             ->where($opc,$operador,$valor)
             ->paginate(10);
         return view('admin.perfil',compact('users'))->with(['opc'=>$opc,'valor'=>$valor]);
-
     }
-
-
 }

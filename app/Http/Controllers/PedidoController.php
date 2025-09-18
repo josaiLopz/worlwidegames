@@ -34,7 +34,7 @@ class PedidoController extends Controller
         $items = $pedido->items();
         return view('admin.item', [
             'productos' => $items,
-            'pedidos' =>$this->$pedidos
+            'pedidos' => $this->$pedidos;
         ]);
     }
 }

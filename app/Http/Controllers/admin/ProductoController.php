@@ -7,14 +7,18 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Models\Imagen;
 use App\Models\Producto;
+use App\Models\Categoria;
+
 
 class ProductoController extends Controller
 {
     public function index()
     {
-        $productos = DB::table('productos')
+        $productos = Producto::with('categoria')
+        ->orderBy('id', 'desc')
         ->paginate(11);
-        return view('admin.producto', ['productos' => $productos]);
+        $categorias = Categoria::orderBy('nombre')->get(['id', 'nombre']);
+        return view('admin.producto', compact('productos','categorias'));
     }
     public function eliminar(Request $request)
     {
@@ -35,16 +39,20 @@ class ProductoController extends Controller
         $opc = $request->opc;
         $valor = $request->valor;
         $operador = '>=';
+        $query = Producto::query()->with('categoria');
         if($opc == 'nombre')
         {
-            $operador = 'like'; 
-            $valor = $valor . '%';
+            $query->where('nombre','like',$valor.'%');
+        } elseif ($opc === 'categoria_id') {
+            $query->where('categoria_id', $valor);
+        }else {
+            $query->where($opc, $operador, $valor);
         }
 
-        $productos = DB::table('productos')
-        ->where($opc,$operador,$valor)
-        ->paginate(10);
-        return view('admin.producto', ['productos' => $productos]);
+        $productos  = $query->paginate(10);
+        $categorias = Categoria::orderBy('nombre')->get(['id','nombre']);
+    
+        return view('admin.producto', compact('productos','categorias'));
     }
        public function registrar(Request $request)
     {
@@ -53,6 +61,8 @@ class ProductoController extends Controller
         $nombre = $request->nombre;
         $precio = $request->precio;
         $descripcion = $request->descripcion;
+        $categoria = $request->input('categoria_id');
+        $stock = $request->stock;
 
         if (isset($request->producto_id))
         {
@@ -63,6 +73,8 @@ class ProductoController extends Controller
         $producto->nombre = $nombre;
         $producto->precio = $precio;
         $producto->descripcion = $descripcion;
+        $producto->categoria_id = $categoria;
+        $producto->stock = $stock;
         $producto->save();
 
         foreach($request->descImagen as $clave => $valor )
@@ -94,7 +106,8 @@ class ProductoController extends Controller
     public function editar(Request $request)
     {
         $producto = Producto::findOrFail($request->id);
-        return view('admin.formularioProducto', ['producto' => $producto]);
+        $categorias = Categoria::orderBy('nombre')->get(['id','nombre']);
+        return view('admin.formularioProducto', compact('producto','categorias'));
     }
         
 }

@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Models\Pedido;
-
+use App\Models\Producto;
 class PedidoController extends Controller
 {
     public function index()
@@ -36,6 +36,41 @@ class PedidoController extends Controller
     public function seguimiento(Request $request)
 {
     $pedido_id = $request->pedido_id;
+    $estadoNuevo = $request->estado;
+
+    $pedido = Pedido::with('items')->findOrFail($pedido_id);
+    $estadoAnterior = $pedido->estado;
+
+    $pedido->estado = $estadoNuevo;
+
+    if ($estadoNuevo == 'enviado') {
+        $pedido->numero_guia = $request->numero_guia;
+    } else {
+        $pedido->numero_guia = null;
+    }
+
+    DB::transaction(function () use ($pedido, $estadoAnterior) {
+        // Reponer stock sólo si pasamos a 'cancelado' y antes no estaba 'cancelado'
+        if ($pedido->estado === 'cancelado' && $estadoAnterior !== 'cancelado') {
+            foreach ($pedido->items as $item) {
+                // Si tu negocio decide no reponer cuando ya estaba enviado, puedes condicionar con $estadoAnterior
+                Producto::where('id', $item->producto_id)->increment('stock', $item->cantidad);
+            }
+        }
+        $pedido->save();
+    });
+
+    $pedidos = DB::table('pedidos')
+        ->join('users', 'users.id', '=', 'pedidos.user_id')
+        ->select('pedidos.id', 'pedidos.estado', 'pedidos.fecha', 'pedidos.numero_guia', 'users.name as cliente')
+        ->paginate(10);
+
+    return view('admin.home', compact('pedidos'))
+        ->with('success', 'Estado actualizado correctamente');
+}
+/*     public function seguimiento(Request $request)
+{
+    $pedido_id = $request->pedido_id;
     $estado = $request->estado;
 
     $pedido = Pedido::findOrFail($pedido_id);
@@ -52,7 +87,7 @@ class PedidoController extends Controller
 
     return view('admin.home', compact('pedidos'))
         ->with('success', 'Estado actualizado correctamente');
-}
+} */
 public function filtrar(Request $request)
 {
     $opc = $request->opc;

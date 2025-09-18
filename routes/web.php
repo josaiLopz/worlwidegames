@@ -2,6 +2,10 @@
 use App\Http\Controllers\WelcomeController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\admin\InventarioController;
+use App\Models\Producto;
+use App\Models\Categoria;
+
 
 Route::get('/', function () {
     return view('welcome');
@@ -46,12 +50,28 @@ Route::group(['middleware'=> ['is_admin']], function(){
     Route::get('/admin/cliente/editar/{id}', [App\Http\Controllers\admin\ClienteController::class, 'editar'])->name('cliente.editar');
 
     Route::post('/admin/producto/filtrar', [App\Http\Controllers\admin\ProductoController::class, 'filtrar'])->name('producto.filtrar');
-    Route::get('/admin/producto/agregar', function(){
-        return view('admin.formularioProducto');
+    Route::get('/admin/producto/agregar', function () {
+        $categorias = Categoria::orderBy('nombre')->get(['id','nombre']);
+        $producto = new Producto(); // para que la vista no truene con $producto->...
+        return view('admin.formularioProducto', compact('categorias','producto'));
     })->name('producto.agregar');
     Route::post('/admin/producto/registrar', [App\Http\Controllers\admin\ProductoController::class, 'registrar'])->name('producto.registrar');
     Route::post('/admin/producto/eliminar', [App\Http\Controllers\admin\ProductoController::class, 'eliminar'])->name('producto.eliminar');
     Route::get('/admin/producto/editar/{id}', [App\Http\Controllers\admin\ProductoController::class, 'editar'])->name('producto.editar');
+//Categorias
+Route::get('/admin/categorias', [App\Http\Controllers\admin\CategoriaController::class, 'index'])->name('categoria.index');
+Route::get('/admin/categorias/create', [App\Http\Controllers\admin\CategoriaController::class, 'create'])->name('categoria.create');
+Route::post('/admin/categorias', [App\Http\Controllers\admin\CategoriaController::class, 'store'])->name('categoria.store');
+Route::get('/admin/categorias/{categoria}/edit', [App\Http\Controllers\admin\CategoriaController::class, 'edit'])->name('categoria.edit');
+Route::put('/admin/categorias/{categoria}', [App\Http\Controllers\admin\CategoriaController::class, 'update'])->name('categoria.update');
+Route::delete('/admin/categorias/{categoria}', [App\Http\Controllers\admin\CategoriaController::class, 'destroy'])->name('categoria.destroy');
+//Inventario
+Route::prefix('admin')->name('inventario.')->group(function () {
+    Route::get('inventario', [InventarioController::class, 'index'])->name('index');
+    Route::get('inventario/{producto}/kardex', [InventarioController::class, 'kardex'])->name('kardex');
+    Route::get('inventario/{producto}/movimiento', [InventarioController::class, 'crearMovimiento'])->name('movimiento.create');
+    Route::post('inventario/{producto}/movimiento', [InventarioController::class, 'guardarMovimiento'])->name('movimiento.store');
+});
 });
 
 

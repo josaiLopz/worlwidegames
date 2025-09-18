@@ -80,8 +80,13 @@
 
         <div class="px-3"><span class="section-label">Catálogo</span></div>
         <ul class="nav flex-column px-2 mb-3">
-            <li class="nav-item"><button type="button" class="btn btn-link nav-link text-left" data-section="categorias"><i class="bi bi-collection mr-2"></i> Categorías</button></li>
-            <li class="nav-item"><button type="button" class="btn btn-link nav-link text-left" data-section="marcas"><i class="bi bi-tags mr-2"></i> Marcas</button></li>
+        <li class="nav-item">
+    <a href="{{ route('categoria.index') }}" class="nav-link text-left">
+        <i class="bi bi-collection mr-2"></i> Categorías
+    </a>
+</li>            <li class="nav-item"><a href="{{ route('inventario.index') }}" class="nav-link text-left">
+        <i class="bi bi-collection mr-2"></i> Inventario
+    </a></li>
             <li class="nav-item"><button type="button" class="btn btn-link nav-link text-left" data-section="inventario"><i class="bi bi-clipboard-data mr-2"></i> Inventario</button></li>
         </ul>
 
