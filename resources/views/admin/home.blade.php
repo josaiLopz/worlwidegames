@@ -57,6 +57,8 @@
                                                     <option value="{{ $pedido->estado }}">{{ $pedido->estado }}</option>
                                                     <option value="pagado">Pagado</option>
                                                     <option value="enviado">Enviado</option>
+                                                    <option value="Pendiente_Pago">Pendiente Pago</option>
+                                                    <option value="facturado">Facturado</option>
                                                     <option value="entregado">Entregado</option>
                                                 </select>
                                                 <input type="text" name="numero_guia" class="form-control form-control-sm mt-2 numero-guia-input" placeholder="Número de guía" value="{{ $pedido->numero_guia }}" style="display:none;">
