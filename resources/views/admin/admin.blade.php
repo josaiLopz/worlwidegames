@@ -2,7 +2,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
 @stack('styles')
-    <meta charset="utf-8">
+    <meta charset="utf-8" >
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
@@ -14,9 +14,8 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.4.1/dist/css/bootstrap.min.css"
           integrity="sha384-Vkoo8x4CGsO3+Hhxv8T/Q5PaXtkKtu6ug5TOeNV6gBiFeWPGFN9MuhOf23Q9Ifjh" crossorigin="anonymous">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
-
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <style>
-        /* Layout base: sidebar fijo + contenido */
         body { min-height: 100vh; }
         .app-shell { display: flex; min-height: 100vh; }
         .sidebar {
@@ -93,7 +92,11 @@
 
         <div class="px-3"><span class="section-label">Gestor de Sitio</span></div>
         <ul class="nav flex-column px-2 mb-3">
-            <li class="nav-item"><button type="button" class="btn btn-link nav-link text-left" data-section="envios"><i class="bi bi-truck mr-2"></i> Envíos</button></li>
+<li class="nav-item">
+                <a href="{{ route('admin.pages.index') }}" class="nav-link text-left">
+                    <i class="bi bi-people mr-2"></i> Paginas
+                </a>
+            </li>
             <li class="nav-item"><button type="button" class="btn btn-link nav-link text-left" data-section="pagos"><i class="bi bi-credit-card mr-2"></i> Pagos</button></li>
             <li class="nav-item"><button type="button" class="btn btn-link nav-link text-left" data-section="promos"><i class="bi bi-megaphone mr-2"></i> Promociones</button></li>
             <li class="nav-item"><button type="button" class="btn btn-link nav-link text-left" data-section="reportes"><i class="bi bi-graph-up mr-2"></i> Reportes</button></li>
@@ -197,8 +200,6 @@
     </div>
 </div>
 
-<!-- <script src="https://code.jquery.com/jquery-3.4.1.min.js"
-        integrity="sha384-CSXorXvZcTka6tW5xFfRgfF0O3H7lXf6NH9e0hVQ1l5w8Zp1H5Vt4W83r0pL9dXr" crossorigin="anonymous"></script> -->
         <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/popper.js@1.16.0/dist/umd/popper.min.js"
         integrity="sha384-Q6E9RHvbIyZFJoft+2mJbHaEWldlvI9IOYy5n3zV9zzTtmI3UksdQRVvoxMfooAo" crossorigin="anonymous"></script>
@@ -225,18 +226,15 @@
     $(this).closest('.dropdown-menu').removeClass('show');
 });
 $(function () {
-  // --- Config global AJAX ---
   $.ajaxSetup({
     headers: {
       'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
       'Accept': 'application/json'
     }
-    // jQuery envía cookies de sesión por ser mismo origen ✔
   });
 
   const NOTIF_KEY = 'orders_last_seen_at';
-  const unreadUrl = window.NOTIF_URLS.unread; // ✅ viene de Blade
-  // const seenUrl   = window.NOTIF_URLS.seen; // opcional si quieres POST
+  const unreadUrl = window.NOTIF_URLS.unread;
 
   const $badge = $('#notifBadge');
   const $text  = $('#notifText');
@@ -275,21 +273,17 @@ $(function () {
       });
   }
 
-  // Al hacer clic: marcar visto usando hora del último poll
   $btn.on('click', function () {
     localStorage.setItem(NOTIF_KEY, lastServerNow || new Date().toISOString());
     updateBadge(0);
-    // Opcional: avisar al servidor
-    // $.post(seenUrl).always(() => {});
   });
 
-  // No marcar visto al cargar; así cuenta lo reciente
   pollOnce();
   setInterval(pollOnce, POLL_MS);
 });
 window.NOTIF_URLS = {
-    unread: @json(route('pedidos.unread')), // => /admin/pedidos/unread-count
-    seen:   @json(route('pedidos.seen'))    // => /admin/pedidos/mark-seen (si lo usas)
+    unread: @json(route('pedidos.unread')), 
+    seen:   @json(route('pedidos.seen'))  
   };
 </script>
 @stack('scripts')

@@ -46,7 +46,6 @@ class PedidoController extends Controller
 
         $pedidos = $pedidosQ->orderBy('pedidos.fecha', 'desc')->paginate(10)->appends($request->query());
 
-        // KPI: Conteo por estatus (para tarjetas + doughnut)
         $byEstado = DB::table('pedidos')
             ->select('estado', DB::raw('COUNT(*) as total'))
             ->when($estado, fn($q) => $q->where('estado', $estado))
@@ -59,7 +58,6 @@ class PedidoController extends Controller
         $estadoLabels = array_keys($byEstado);
         $estadoValues = array_values($byEstado);
 
-        // KPI: Serie temporal (pedidos por día) para línea
         $serie = DB::table('pedidos')
             ->select(DB::raw('DATE(fecha) as dia'), DB::raw('COUNT(*) as total'))
             ->when($estado, fn($q) => $q->where('estado', $estado))
@@ -72,7 +70,6 @@ class PedidoController extends Controller
         $lineLabels = $serie->pluck('dia')->map(fn($d) => (string)$d)->toArray();
         $lineValues = $serie->pluck('total')->toArray();
 
-        // Producto más vendido (con filtros aplicados al pedido)
         $top = DB::table('item_pedidos')
             ->join('pedidos', 'pedidos.id', '=', 'item_pedidos.pedido_id')
             ->leftJoin('productos', 'productos.id', '=', 'item_pedidos.producto_id')
@@ -131,6 +128,7 @@ class PedidoController extends Controller
     {
         $pedido = Pedido::findOrFail($id);
 
+        
         $items = $pedido->items;
 
         return view('admin.item', [

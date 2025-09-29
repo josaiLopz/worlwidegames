@@ -6,8 +6,8 @@ use App\Http\Controllers\admin\InventarioController;
 use App\Models\Producto;
 use App\Models\Categoria;
 use App\Http\Controllers\admin\PedidoController;
-
-
+use App\Http\Controllers\admin\PageController;
+use App\Http\Controllers\admin\ContentBlockController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -81,8 +81,17 @@ Route::middleware(['auth'])->prefix('admin')->group(function () {
     Route::get('/pedidos/unread-count', [PedidoController::class, 'unreadCount'])->name('pedidos.unread');
     Route::post('/pedidos/mark-seen',   [PedidoController::class, 'markSeen'])->name('pedidos.seen'); // opcional
 });
+Route::resource('pages', PageController::class)->names('admin.pages');
+Route::prefix('pages/{page}/content-blocks')->name('admin.content_blocks.')->group(function () {
+        Route::get('/', [ContentBlockController::class, 'index'])->name('index');
+        Route::get('create', [ContentBlockController::class, 'create'])->name('create');
+        Route::post('/', [ContentBlockController::class, 'store'])->name('store');
+        Route::get('{content_block}/edit', [ContentBlockController::class, 'edit'])->name('edit');
+        Route::put('{content_block}', [ContentBlockController::class, 'update'])->name('update');
+        Route::delete('{content_block}', [ContentBlockController::class, 'destroy'])->name('destroy');
+    });
 });
-
+Route::get('/{slug}', [PageController::class, 'show'])->name('page.show');
 
 
 

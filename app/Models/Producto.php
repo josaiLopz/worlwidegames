@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 use App\Models\imagen;
 
 class Producto extends Model
@@ -27,4 +28,6 @@ class Producto extends Model
     {
         return $this->hasMany(ItemPedido::class);
     }
+     // 👉 Accessor: $producto->imagen_principal_url
+
 }
