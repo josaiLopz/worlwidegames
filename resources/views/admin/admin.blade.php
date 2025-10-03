@@ -95,6 +95,7 @@
 <li class="nav-item">
                 <a href="{{ route('admin.pages.index') }}" class="nav-link text-left">
                     <i class="bi bi-people mr-2"></i> Paginas
+                    {{-- {{ route('admin.pages.index') }} --}}
                 </a>
             </li>
             <li class="nav-item"><button type="button" class="btn btn-link nav-link text-left" data-section="pagos"><i class="bi bi-credit-card mr-2"></i> Pagos</button></li>

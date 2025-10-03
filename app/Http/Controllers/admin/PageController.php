@@ -5,6 +5,9 @@ namespace App\Http\Controllers\admin;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Page;
+use App\Models\Producto;
+use App\Models\Categoria;
+
 
 class PageController extends Controller
 {
@@ -16,10 +19,16 @@ public function show($slug)
             $q->where('is_active', true)->orderBy('order');
         }])
         ->firstOrFail();
-
     $blocks = $page->contentBlocks;
 
-    return view('pages.show', compact('page', 'blocks'));
+
+    $productos = Producto::with('imagenes')->get();
+    $categorias = Categoria::all();
+
+
+
+
+    return view('pages.show', compact('page', 'blocks','productos', 'categorias'));
 }
 
 public function index()

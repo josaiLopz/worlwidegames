@@ -28,7 +28,9 @@ class ContentBlockController extends Controller
             'texto' => 'Texto',
             'portafolio' => 'Portafolio (galería, inputs, tablas)',
             'banner_fijo' => 'Banner fijo con texto encima',
-            'html' => 'Código HTML/CSS personalizado'
+            'html' => 'Código HTML/CSS personalizado',
+            'productos' => 'Productos',     
+            'categorias' => 'Categorías' 
         ];
         return view('admin.content_blocks.create', compact('page', 'types'));
     }
@@ -42,7 +44,7 @@ class ContentBlockController extends Controller
 
         // Validación general
         $request->validate([
-            'type' => 'required|in:banner,texto,portafolio,banner_fijo,html',
+            'type' => 'required|in:banner,texto,portafolio,banner_fijo,html,productos,categorias',
             'order' => 'nullable|integer',
             'is_active' => 'nullable|boolean',
         ]);
@@ -103,6 +105,8 @@ class ContentBlockController extends Controller
                     'image' => 'required|image|max:2048',
                     'content.text' => 'nullable|string',
                     'styles.position' => 'nullable|string|max:20',
+                    'styles.height' => 'nullable|string|max:20',
+                    'styles.width'  => 'nullable|string|max:20',
                 ]);
 
                 if ($request->hasFile('image')) {
@@ -110,6 +114,8 @@ class ContentBlockController extends Controller
                 }
                 $content['text'] = $request->input('content.text', '');
                 $styles['position'] = $request->input('styles.position', 'center');
+                $styles['height']   = $request->input('styles.height', '300px');
+                $styles['width']    = $request->input('styles.width', '100%');
                 break;
 
             case 'html':
@@ -120,6 +126,16 @@ class ContentBlockController extends Controller
                 $content['html'] = $request->input('content.html');
                 $styles['css'] = $request->input('styles.css', '');
                 break;
+                case 'productos':
+                    // no hace falta contenido, se renderiza luego con @include
+                   // $content['show_all'] = true;  siempre mostrar todos los productos
+                    $content['show_all'] = $request->input('content.show_all') ? true : false;
+
+                    break;
+            
+                case 'categorias':
+                    // idem
+                    break;
         }
 
         ContentBlock::create([
@@ -145,7 +161,9 @@ class ContentBlockController extends Controller
             'texto' => 'Texto',
             'portafolio' => 'Portafolio (galería, inputs, tablas)',
             'banner_fijo' => 'Banner fijo con texto encima',
-            'html' => 'Código HTML/CSS personalizado'
+            'html' => 'Código HTML/CSS personalizado',
+            'productos' => 'Productos',     
+            'categorias' => 'Categorías' 
         ];
         return view('admin.content_blocks.edit', compact('page', 'block', 'types'));
     }
@@ -159,7 +177,7 @@ class ContentBlockController extends Controller
         $request->merge(['is_active' => $request->has('is_active')]);
 
         $request->validate([
-            'type' => 'required|in:banner,texto,portafolio,banner_fijo,html',
+            'type' => 'required|in:banner,texto,portafolio,banner_fijo,html,productos,categorias',
             'order' => 'nullable|integer',
             'is_active' => 'nullable|boolean',
         ]);
@@ -228,6 +246,8 @@ class ContentBlockController extends Controller
                     'image' => 'image|max:2048',
                     'content.text' => 'nullable|string',
                     'styles.position' => 'nullable|string|max:20',
+                    'styles.height' => 'nullable|string|max:20',
+                    'styles.width'  => 'nullable|string|max:20',
                 ]);
                 if ($request->hasFile('image')) {
                     if (isset($content['image'])) {
@@ -237,6 +257,8 @@ class ContentBlockController extends Controller
                 }
                 $content['text'] = $request->input('content.text', $content['text'] ?? '');
                 $styles['position'] = $request->input('styles.position', $styles['position'] ?? 'center');
+                $styles['height']   = $request->input('styles.height', $styles['height'] ?? '300px');
+                 $styles['width']    = $request->input('styles.width',  $styles['width']  ?? '100%');
                 break;
 
             case 'html':

@@ -4,15 +4,15 @@
 
 @foreach($blocks as $block)
 
-    {{-- BLOQUE BANNER --}}
     @if($block->type === 'banner')
         <style>
             #carousel-{{ $block->id }} {
                 position: relative;
                 overflow: hidden;
-                height: {{ $block->styles['height'] ?? '300px' }};
+                height: {{ $block->styles['height'] ?? '500px' }};
                 width: 100vw;
                 margin: 0;
+                margin-top: -24px;
             }
             #carousel-{{ $block->id }} .carousel-slide {
                 display: none;
@@ -85,15 +85,34 @@
 
     {{-- BLOQUE TEXTO --}}
     @elseif($block->type === 'texto')
-        <div style="color: {{ $block->styles['color'] ?? '#000' }}; font-size: {{ $block->styles['font_size'] ?? '16px' }};">
-            {!! nl2br(e($block->content['text'])) !!}
-        </div>
+    <div style="
+        color: {{ $block->styles['color'] ?? '#000' }};
+        font-size: {{
+        is_numeric($block->styles['font_size'] ?? null)
+            ? $block->styles['font_size'].'px'
+            : ($block->styles['font_size'] ?? '16px')
+    }};
+        text-align: {{ $block->styles['text_align'] ?? 'left' }};
+        line-height: {{ $block->styles['line_height'] ?? '1.5' }};
+        font-weight: {{ !empty($block->styles['bold']) ? 'bold' : 'normal' }};
+        font-style: {{ !empty($block->styles['italic']) ? 'italic' : 'normal' }};
+        text-decoration: {{ !empty($block->styles['underline']) ? 'underline' : 'none' }};
+        list-style-type: {{ $block->styles['list_style'] ?? 'none' }};
+    ">
+        {!! $block->content['text'] !!}
+    </div>
 
     {{-- BLOQUE HTML --}}
     @elseif($block->type === 'html')
-        <div class="custom-html-block" style="{{ $block->styles['css'] ?? '' }}">
-            {!! $block->content['html'] !!}
-        </div>
+    <div class="custom-html-block">
+        {!! $block->content['html'] !!}
+    </div>
+
+    @if(!empty($block->styles['css']))
+        <style>
+            {!! $block->styles['css'] !!}
+        </style>
+    @endif
 
     {{-- BLOQUE PORTAFOLIO --}}
     @elseif($block->type === 'portafolio')
@@ -142,30 +161,46 @@
                 @endif
             @endif
         </div>
+        {{-- BLOQUE productos --}}
+ @elseif($block->type === 'productos')
+    
+    <!-- @include('partials.productos', ['productos' => $productos])  -->
+    @if(!empty($block->content['show_all']))
+    @include('partials.productostotal', ['productos' => $productos])
+@else
+    @include('partials.productos', ['productos' => $productos->take(12)])
+@endif
 
+{{-- BLOQUE categorías --}}
+@elseif($block->type === 'categorias')
+    
+    @include('partials.categorias', ['categorias' => $categorias])
     {{-- BLOQUE BANNER FIJO --}}
     @elseif($block->type === 'banner_fijo')
-        <div class="banner-fijo" style="position:relative; text-align:center; margin-bottom:20px;">
-            @if(!empty($block->content['image']))
-                <img src="/{{ $block->content['image'] }}" alt="Banner Fijo" style="width:100%; object-fit:cover;">
-            @endif
-            @if(!empty($block->content['text']))
-                @php
-                    $pos = $block->styles['position'] ?? 'center';
-                    $positionStyle = 'top:50%; left:50%; transform:translate(-50%,-50%);';
-                    if($pos == 'top-left') $positionStyle = 'top:10px; left:10px;';
-                    if($pos == 'top-right') $positionStyle = 'top:10px; right:10px;';
-                    if($pos == 'bottom-left') $positionStyle = 'bottom:10px; left:10px;';
-                    if($pos == 'bottom-right') $positionStyle = 'bottom:10px; right:10px;';
-                @endphp
-                <div style="position:absolute; {{ $positionStyle }} color:white; font-size:24px; text-shadow:1px 1px 3px rgba(0,0,0,0.7);">
-                    {{ $block->content['text'] }}
-                </div>
-            @endif
-        </div>
-
+    <div class="banner-fijo" style="position:relative; text-align:center; margin-bottom:20px;
+    width: {{ $block->styles['width'] ?? '100%' }};
+    height: {{ $block->styles['height'] ?? '300px' }};
+">
+    @if(!empty($block->content['image']))
+        <img src="/{{ $block->content['image'] }}" alt="Banner Fijo" 
+             style="width:100%; height:100%; object-fit:cover;">
     @endif
 
+    @if(!empty($block->content['text']))
+        @php
+            $pos = $block->styles['position'] ?? 'center';
+            $positionStyle = 'top:50%; left:50%; transform:translate(-50%,-50%);';
+            if($pos == 'top-left') $positionStyle = 'top:10px; left:10px;';
+            if($pos == 'top-right') $positionStyle = 'top:10px; right:10px;';
+            if($pos == 'bottom-left') $positionStyle = 'bottom:10px; left:10px;';
+            if($pos == 'bottom-right') $positionStyle = 'bottom:10px; right:10px;';
+        @endphp
+        <div style="position:absolute; {{ $positionStyle }} color:white; font-size:24px; text-shadow:1px 1px 3px rgba(0,0,0,0.7);">
+            {!! $block->content['text'] !!}
+        </div>
+    @endif
+</div>
+@endif
 @endforeach
 
 @endsection
