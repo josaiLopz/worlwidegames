@@ -40,6 +40,7 @@ class LoginController extends Controller
     }
     protected function authenticated(Request $request, $user)
     {
+            $request->session()->forget('url.intended');
         return redirect()->intended(
             $user->is_admin ? route('pedido.index') : route('home')
         );

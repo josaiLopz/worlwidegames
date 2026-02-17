@@ -35,7 +35,10 @@ class CategoriaController extends Controller
         $data = $request->validate([
             'nombre' => 'required|string|max:120|unique:categorias,nombre',
             'descripcion' => 'nullable|string',
-            'portada' => 'nullable|image|max:2048', // validación imagen
+            'portada' => 'nullable|image|max:2048',
+            'color' => 'nullable|string',
+            'tipo' => 'required|in:producto,servicio',
+            
         ]);
         
         if ($request->hasFile('portada')) {
@@ -76,6 +79,8 @@ class CategoriaController extends Controller
             'nombre' => 'required|string|max:120|unique:categorias,nombre,' . $categoria->id,
             'descripcion' => 'nullable|string',
             'portada' => 'nullable|image|max:2048',
+            'color' => 'nullable|string',
+            'tipo' => 'required|in:producto,servicio',
         ]);
         if ($request->hasFile('portada')) {
             $file = $request->file('portada');

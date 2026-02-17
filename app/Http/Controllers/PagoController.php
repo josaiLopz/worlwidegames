@@ -1,108 +1,132 @@
 <?php
 
 namespace App\Http\Controllers;
-use App\Models\Carrito;
-use App\Models\Producto;
-use Illuminate\Support\Facades\Auth;
+
 use Illuminate\Http\Request;
-use App\Models\Perfil;
-use App\Models\Estado;
+use Illuminate\Support\Facades\Auth;
 use App\Models\Envio;
 use App\Models\PlataformaPago;
 use App\Models\CodigoPromocional;
 
-
 class PagoController extends Controller
-{ 
-    //
+{
     public function __construct()
     {
         $this->middleware('auth');
     }
 
-public function index()
-{
-    $usuario = Auth::user();
-    $perfil  = $usuario->perfil;
-
-    $direccion = optional($perfil)->direccion;
-    $ciudad    = optional($perfil)->ciudad;
-    $estado    = optional($perfil)->estado;
-    $codigo    = optional($perfil)->codigo;
-    $telefono  = optional($perfil)->telefono;
-    $envio = Envio::first();
-    $total = 0;
-    $subtotalProductos = 0;
-    $productos = $usuario->carrito->productos;
-    foreach($productos as $producto)
+    // Mostrar pantalla de pago
+    public function index()
     {
-        $subtotal = $producto->precio * $producto->pivot->cantidad;
-        $subtotalProductos = $subtotalProductos + $subtotal;
+        $usuario = Auth::user();
+        $perfil  = $usuario->perfil;
+
+        $direccion = optional($perfil)->direccion;
+        $ciudad    = optional($perfil)->ciudad;
+$estado = optional(optional($perfil)->estado)->nombre;
+$codigo    = optional($perfil)->codigo;
+        $telefono  = optional($perfil)->telefono;
+
+        $envio = Envio::first() ?: (object) ['precio' => 0];
+
+        $subtotalProductos = 0;
+
+        foreach ($usuario->carrito->productos as $producto) {
+            $precioUnitario = $producto->precio;
+
+            $promo = $producto->promociones()
+                              ->where('fecha_ini', '<=', now())
+                              ->where('fecha_fin', '>=', now())
+                              ->first();
+
+            if ($promo) {
+                $precioUnitario = $promo->tipo === 'fijo'
+                    ? max($producto->precio - $promo->descuento, 0)
+                    : round($producto->precio * (1 - $promo->descuento / 100), 2);
+            }
+
+            $subtotalProductos += $precioUnitario * $producto->pivot->cantidad;
+        }
+
+        $impuestos = $subtotalProductos * 0.16;
+        $descuento = 0;
+        $total = $subtotalProductos + $envio->precio + $impuestos - $descuento;
+
+        session()->put('total', $total);
+
+        return view('pago', [
+            'direccion' => $direccion,
+            'ciudad' => $ciudad,
+            'estado' => $estado,
+            'codigo' => $codigo,
+            'telefono' => $telefono,
+            'plataformas' => PlataformaPago::all(),
+            'envio' => $envio,
+            'subtotalProductos' => $subtotalProductos,
+            'impuestos' => $impuestos,
+            'descuento' => $descuento,
+            'total' => $total,
+            'codigoIngresado' => null,
+            'porcentajeDescuento' => null
+        ]);
     }
-    $impuestos = $subtotalProductos * 0.16;
-    $total = $subtotalProductos + $envio->precio + $impuestos;
-    session()->put('total',$total);
 
-    return view('pago', [
-        'direccion' => optional($perfil)->direccion,
-        'ciudad'    => optional($perfil)->ciudad,
-        'estado' => optional(optional($perfil)->estado)->nombre,
-        // 'estado'    => optional($perfil)->estado->nombre,
-        'codigo'    => optional($perfil)->codigo,
-        'telefono'  => optional($perfil)->telefono,
-        'plataformas' => PlataformaPago::all(),
-        'envio' => $envio,
-        'subtotalProductos' => $subtotalProductos,
-        'impuestos' => $impuestos,
-        'total' => $total
-
-    ]);
-
-    }
-
-    public function aplicarDescuento(Request $request) {
-    $codigo = CodigoPromocional::where('codigo', $request->codigoPromo)->first();
-    $porcentajeDescuento = 0;
-
-    if ($codigo && now()->toDateString() >= $codigo->fecha_ini && now()->toDateString() <= $codigo->fecha_fin) {
-        $porcentajeDescuento = $codigo->descuento;
-    }
-
-    $usuario = Auth::user();
-    $perfil  = $usuario->perfil;
-    $direccion = $perfil->direccion;
-    $ciudad    = $perfil->ciudad;
-    $estado    = $perfil->estado;
-    $codigoPerfil    = $perfil->codigo;
-    $telefono  = $perfil->telefono;
-    $envio = Envio::first();
-
-    $subtotalProductos = 0;
-    foreach($usuario->carrito->productos as $producto)
+    // Aplicar código promocional
+    public function aplicarDescuento(Request $request)
     {
-        $subtotalProductos += $producto->precio * $producto->pivot->cantidad;
-    }
-    $impuestos = $subtotalProductos * 0.16;
-    $descuento = $subtotalProductos * ($porcentajeDescuento / 100);
-    $total = $subtotalProductos + $envio->precio + $impuestos - $descuento;
-    session()->put('total',$total);
-// dd($envio->toArray());
-    return view('pago', [
-        'direccion'=> $direccion,
-        'ciudad'=> $ciudad,
-        'estado'=> $estado->nombre,
-        'codigo'=> $codigoPerfil,
-        'telefono'=> $telefono,
-        'plataformas'=> PlataformaPago::all(),
-        'envio'=> $envio,
-        'subtotalProductos' => $subtotalProductos,
-        'impuestos' => $impuestos,
-        'total' => $total,
-        'descuento' => $descuento,
-        'codigoIngresado' => $request->codigoPromo,
-        'porcentajeDescuento' => $porcentajeDescuento
-    ]);
-}
+        $usuario = Auth::user();
+        $perfil  = $usuario->perfil;
 
-        
+        $envio = Envio::first();
+        if (!$envio) {
+            $envio = (object) ['precio' => 0];
+        }
+        $subtotalProductos = 0;
+        foreach ($usuario->carrito->productos as $producto) {
+            $precioUnitario = $producto->precio;
+
+            $promo = $producto->promociones()
+                              ->where('fecha_ini', '<=', now())
+                              ->where('fecha_fin', '>=', now())
+                              ->first();
+
+            if ($promo) {
+                $precioUnitario = $promo->tipo === 'fijo'
+                    ? max($producto->precio - $promo->descuento, 0)
+                    : round($producto->precio * (1 - $promo->descuento / 100), 2);
+            }
+
+            $subtotalProductos += $precioUnitario * $producto->pivot->cantidad;
+        }
+
+        // Buscar código promocional válido
+        $codigoPromo = CodigoPromocional::where('codigo', $request->codigoPromo)
+                                        ->where('fecha_ini', '<=', now())
+                                        ->where('fecha_fin', '>=', now())
+                                        ->first();
+
+        $porcentajeDescuento = $codigoPromo ? $codigoPromo->descuento : 0;
+        $descuento = $subtotalProductos * ($porcentajeDescuento / 100);
+
+        $impuestos = $subtotalProductos * 0.16;
+        $total = $subtotalProductos + $envio->precio + $impuestos - $descuento;
+
+        session()->put('total', $total);
+
+        return view('pago', [
+            'direccion' => optional($perfil)->direccion,
+            'ciudad' => optional($perfil)->ciudad,
+            'estado' => optional($perfil->estado)->nombre,
+            'codigo' => optional($perfil)->codigo,
+            'telefono' => optional($perfil)->telefono,
+            'plataformas' => PlataformaPago::all(),
+            'envio' => $envio,
+            'subtotalProductos' => $subtotalProductos,
+            'impuestos' => $impuestos,
+            'descuento' => $descuento,
+            'total' => $total,
+            'codigoIngresado' => $request->codigoPromo,
+            'porcentajeDescuento' => $porcentajeDescuento
+        ]);
+    }
 }

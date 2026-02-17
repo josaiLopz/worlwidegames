@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use App\Models\Imagen;
 use App\Models\Producto;
 use App\Models\Categoria;
+use App\Models\CodigoPromocional;
 
 
 class ProductoController extends Controller
@@ -16,7 +17,7 @@ class ProductoController extends Controller
     {
         $productos = Producto::with('categoria')
         ->orderBy('id', 'desc')
-        ->paginate(11);
+        ->paginate(10);
         $categorias = Categoria::orderBy('nombre')->get(['id', 'nombre']);
         return view('admin.producto', compact('productos','categorias'));
     }
@@ -34,80 +35,130 @@ class ProductoController extends Controller
         }
         return redirect()->route('producto.index');
     }
-    public function filtrar(Request $request)
-    {
-        $opc = $request->opc;
-        $valor = $request->valor;
-        $operador = '>=';
-        $query = Producto::query()->with('categoria');
-        if($opc == 'nombre')
-        {
-            $query->where('nombre','like',$valor.'%');
-        } elseif ($opc === 'categoria_id') {
-            $query->where('categoria_id', $valor);
-        }else {
-            $query->where($opc, $operador, $valor);
-        }
+public function filtrar(Request $request)
+{
+    $opc   = $request->opc;   
+    $valor = $request->valor; 
 
-        $productos  = $query->paginate(10);
-        $categorias = Categoria::orderBy('nombre')->get(['id','nombre']);
-    
-        return view('admin.producto', compact('productos','categorias'));
+    $query = Producto::query()->with('categoria');
+
+    if (!empty($valor)) {
+        switch ($opc) {
+            case 'nombre':
+            case 'descripcion':
+                $query->where(function($q) use ($valor) {
+                    $q->where('nombre', 'like', "%{$valor}%")
+                      ->orWhere('descripcion', 'like', "%{$valor}%");
+                });
+                break;
+
+            case 'categoria_id':
+                $query->where('categoria_id', $valor);
+                break;
+
+            case 'precio':
+                $query->where('precio', '>=', $valor);
+                break;
+
+            default:
+                $query->where($opc, '>=', $valor);
+                break;
+        }
     }
-       public function registrar(Request $request)
-    {
-        $producto = new Producto();
 
-        $nombre = $request->nombre;
-        $precio = $request->precio;
-        $descripcion = $request->descripcion;
-        $categoria = $request->input('categoria_id');
-        $stock = $request->stock;
+    $productos  = $query->paginate(10);
+    $categorias = Categoria::orderBy('nombre')->get(['id', 'nombre']);
 
-        if (isset($request->producto_id))
-        {
-            $id = $request->producto_id;
-            $producto = Producto::find($id);
-        }
+    return view('admin.producto', compact('productos', 'categorias'));
+}
 
-        $producto->nombre = $nombre;
-        $producto->precio = $precio;
-        $producto->descripcion = $descripcion;
-        $producto->categoria_id = $categoria;
-        $producto->stock = $stock;
-        $producto->save();
+public function registrar(Request $request)
+{
+    $producto = isset($request->producto_id) ? Producto::find($request->producto_id) : new Producto();
 
-        foreach($request->descImagen as $clave => $valor )
-        {
-            $imagen = new Imagen(); 
-            if (isset($request->idImagen[$clave]))
-            {
-                $id = $request->idImagen[$clave];
-                $imagen = Imagen::find($id);
+    $producto->nombre = $request->nombre;
+    $producto->precio = $request->precio;
+    $producto->descripcion = $request->descripcion;
+    $producto->categoria_id = $request->categoria_id;
+    $producto->cuenta_receptora_id = $request->cuenta_receptora_id;
+    $producto->stock = $request->stock;
+    $producto->save();
+
+    if ($request->has('descImagen')) {
+        foreach ($request->descImagen as $clave => $valor) {
+            $imagen = isset($request->idImagen[$clave]) ? Imagen::find($request->idImagen[$clave]) : null;
+
+            $quitar = isset($request->quitarImagen[$clave]) && $request->quitarImagen[$clave] == 1;
+
+            if ($quitar && $imagen) {
+                if ($imagen->ruta && file_exists(storage_path('app/' . $imagen->ruta))) {
+                    unlink(storage_path('app/' . $imagen->ruta));
+                }
+                $imagen->delete();
+                continue;
             }
-            
-            $imagen->descripcion = $valor;
-            
-            
-            if (isset($request->imagen[$clave]))
-            {
-                $campo = $request->imagen[$clave];
-                
-                $ruta = $campo->store('img/productos');
-                $imagen->ruta = $ruta;
-            }
-            $producto->imagenes()->save($imagen);
-            
-        }
-        
-        return redirect()->route('producto.index');
 
+            if (($imagen && $imagen->ruta) || (isset($request->imagen[$clave]) && $request->imagen[$clave]->isValid())) {
+
+                if (!$imagen) {
+                    $imagen = new Imagen();
+                }
+
+                $imagen->descripcion = $valor;
+
+                if (isset($request->imagen[$clave]) && $request->imagen[$clave]->isValid()) {
+                    $archivo = $request->imagen[$clave];
+                    $ruta = $archivo->store('img/productos');
+                    $imagen->ruta = $ruta;
+                }
+
+                $producto->imagenes()->save($imagen);
+            }
+        }
     }
+
+    if ($request->hasFile('imagenNueva')) {
+        foreach ($request->imagenNueva as $clave => $archivo) {
+            if ($archivo->isValid()) {
+                $imagen = new Imagen();
+                $imagen->ruta = $archivo->store('img/productos');
+                $imagen->descripcion = $request->descImagenNueva[$clave] ?? '';
+                $producto->imagenes()->save($imagen);
+            }
+        }
+    }
+
+    return redirect()->route('producto.index')
+                     ->with('ok', $request->producto_id ? 'Producto actualizado correctamente.' : 'Producto registrado correctamente.');
+}
+
     public function editar(Request $request)
     {
         $producto = Producto::findOrFail($request->id);
         $categorias = Categoria::orderBy('nombre')->get(['id','nombre']);
-        return view('admin.formularioProducto', compact('producto','categorias'));
+        $cuentasReceptoras = \App\Models\CuentaReceptora::all();
+        return view('admin.formularioProducto', compact('producto','categorias', 'cuentasReceptoras'));
     }
         
+    public function promocion($id)
+    {
+        $producto = Producto::findOrFail($id);
+        $promociones = CodigoPromocional::where('fecha_fin', '>=', now())->get();
+        return view('productos.aplicarPromocion', compact('producto', 'promociones'));
+    }
+    
+    public function aplicarPromocion(Request $request, $id)
+    {
+        $request->validate([
+            'promocion_id' => 'required|exists:codigo_promocionals,id',
+        ]);
+    
+        $producto = Producto::findOrFail($id);
+        $producto->promociones()->syncWithoutDetaching([$request->promocion_id]);
+    
+        return redirect()->route('producto.promocion', $producto->id)
+                         ->with('success', 'Promoci¨®n aplicada correctamente.');
+    }
+    
+    
 }

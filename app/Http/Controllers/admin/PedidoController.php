@@ -11,6 +11,7 @@ use App\Models\ItemPedido;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon; 
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Mail;
 class PedidoController extends Controller
 {
     public function index()
@@ -18,18 +19,18 @@ class PedidoController extends Controller
         $pedidos = DB::table('pedidos')
             ->join('users', 'users.id', '=', 'pedidos.user_id')
             ->select('pedidos.id', 'pedidos.estado', 'pedidos.fecha', 'pedidos.numero_guia', 'users.name as cliente')
+            ->orderBy('pedidos.fecha', 'desc') 
+            ->orderBy('pedidos.id', 'desc')  
             ->paginate(10);
 
         return view('admin.home', ['pedidos' => $pedidos]);
     }
     public function dashboard(Request $request)
     {
-        // Filtros opcionales
-        $estado = $request->get('estado');          // ej: 'Pagado','enviado','cancelado'
-        $desde  = $request->get('desde');           // YYYY-MM-DD
-        $hasta  = $request->get('hasta');           // YYYY-MM-DD
+        $estado = $request->get('estado');
+        $desde  = $request->get('desde');          
+        $hasta  = $request->get('hasta');           
 
-        // Tabla de pedidos (con filtros)
         $pedidosQ = DB::table('pedidos')
             ->join('users', 'users.id', '=', 'pedidos.user_id')
             ->select('pedidos.id', 'pedidos.estado', 'pedidos.fecha', 'pedidos.numero_guia', 'users.name as cliente');
@@ -124,27 +125,58 @@ class PedidoController extends Controller
 
         return $pdf->download('pedidos.pdf');
     }
-    public function mostrar($id)
-    {
-        $pedido = Pedido::findOrFail($id);
+ public function mostrar($id)
+{
+    $pedido = Pedido::with(['items.producto.imagenes'])->findOrFail($id);
 
-        
-        $items = $pedido->items;
+    $productos = $pedido->items->map(function ($item) {
+        $p = $item->producto;
 
-        return view('admin.item', [
-            'productos' => $items,
-            'pedidos' => DB::table('pedidos')
-                ->join('users', 'users.id', '=', 'pedidos.user_id')
-                ->select('pedidos.id', 'pedidos.estado', 'pedidos.fecha', 'pedidos.numero_guia','users.name as cliente')
-                ->paginate(10)
-        ]);
-    }
+        $nombre      = $item->nombre ?? ($p->nombre ?? 'Sin nombre');
+        $descripcion = $item->descripcion ?? ($p->descripcion ?? '-');
+
+        // 1) Toma la ruta candidata (del accessor o placeholder)
+        $candidata = $p ? ($p->imagen_principal_url ?? null) : null; // p.ej. "/storage/img/..jpg" o "img/..jpg"
+
+        // 2) Si viene absoluta http(s), úsala tal cual
+        if ($candidata && preg_match('#^https?://#i', $candidata)) {
+            $srcFinal = $candidata;
+        } else {
+            // 3) Normaliza a ruta relativa para usar asset()
+            $rel = $candidata ? ltrim($candidata, '/') : null;           // quita "/" inicial
+            $rel = $rel ?: 'img/default.png';                            // fallback
+            $srcFinal = asset($rel);                                     // igual que en catálogo
+        }
+
+        return (object) [
+            'nombre'       => $nombre,
+            'descripcion'  => $descripcion,
+            'cantidad'     => $item->cantidad,
+            'imagen_src'   => $srcFinal,   // <- manda la URL final lista
+        ];
+    });
+
+    // si sigues extendiendo admin.home, necesitas $pedidos:
+    $pedidos = \DB::table('pedidos')
+        ->join('users','users.id','=','pedidos.user_id')
+        ->select('pedidos.id','pedidos.estado','pedidos.fecha','pedidos.numero_guia','users.name as cliente')
+        ->orderBy('pedidos.fecha','desc')->orderBy('pedidos.id','desc')
+        ->paginate(10);
+
+    return view('admin.item', [
+        'productos'    => $productos,
+        'pedidoId'     => $pedido->id,
+        'pedidoTitulo' => "Pedido #{$pedido->id}",
+        'pedidos'      => $pedidos,
+    ]);
+}
+
     public function seguimiento(Request $request)
 {
     $pedido_id = $request->pedido_id;
     $estadoNuevo = $request->estado;
 
-    $pedido = Pedido::with('items')->findOrFail($pedido_id);
+    $pedido = Pedido::with('items', 'user')->findOrFail($pedido_id);
     $estadoAnterior = $pedido->estado;
 
     $pedido->estado = $estadoNuevo;
@@ -156,16 +188,16 @@ class PedidoController extends Controller
     }
 
     DB::transaction(function () use ($pedido, $estadoAnterior) {
-        // Reponer stock s贸lo si pasamos a 'cancelado' y antes no estaba 'cancelado'
         if ($pedido->estado === 'cancelado' && $estadoAnterior !== 'cancelado') {
             foreach ($pedido->items as $item) {
-                // Si tu negocio decide no reponer cuando ya estaba enviado, puedes condicionar con $estadoAnterior
                 Producto::where('id', $item->producto_id)->increment('stock', $item->cantidad);
             }
         }
         $pedido->save();
     });
-
+    
+    $this->enviarNotificacionEstado($pedido);
+    
     $pedidos = DB::table('pedidos')
         ->join('users', 'users.id', '=', 'pedidos.user_id')
         ->select('pedidos.id', 'pedidos.estado', 'pedidos.fecha', 'pedidos.numero_guia', 'users.name as cliente')
@@ -174,26 +206,52 @@ class PedidoController extends Controller
     return view('admin.home', compact('pedidos'))
         ->with('success', 'Estado actualizado correctamente');
 }
-/*     public function seguimiento(Request $request)
+protected function enviarNotificacionEstado(Pedido $pedido)
 {
-    $pedido_id = $request->pedido_id;
-    $estado = $request->estado;
+    $usuarioEmail = $pedido->user->email;
 
-    $pedido = Pedido::findOrFail($pedido_id);
-    $pedido->estado = $estado;
+    // Generamos la tabla de productos
+    $tablaProductos = '<table border="1" cellpadding="5" cellspacing="0" style="border-collapse: collapse;">';
+    $tablaProductos .= '<tr><th>Nombre</th><th>Descripcion</th><th>Cantidad</th></tr>';
 
-    if ($estado == 'enviado') {
-        $pedido->numero_guia = $request->numero_guia;
-    }else {
-        $pedido->numero_guia = null;
+    foreach ($pedido->items as $item) {
+        $nombre = $item->nombre ?? ($item->producto->nombre ?? 'Sin nombre');
+        $descripcion = $item->descripcion ?? ($item->producto->descripcion ?? '-');
+        $cantidad = $item->cantidad;
+
+        $tablaProductos .= "<tr>
+            <td>{$nombre}</td>
+            <td>{$descripcion}</td>
+            <td>{$cantidad}</td>
+        </tr>";
     }
-    $pedido->save();
 
-    $pedidos = Pedido::paginate(10); 
+    $tablaProductos .= '</table>';
 
-    return view('admin.home', compact('pedidos'))
-        ->with('success', 'Estado actualizado correctamente');
-} */
+    // Enviamos el correo
+    Mail::html("
+        <p>Hola <strong>{$pedido->user->name}</strong>,</p>
+        <p>Tu pedido #{$pedido->id} ha cambiado de estado a: <strong>{$pedido->estado}</strong>.</p>
+        ".($pedido->numero_guia ? "<p>Número de guía: <strong>{$pedido->numero_guia}</strong></p>" : "")."
+        <p>Detalle de productos:</p>
+        {$tablaProductos}
+        <p>Gracias por tu preferencia.</p>
+    ", function($message) use ($usuarioEmail, $pedido) {
+        $message->to($usuarioEmail)
+                ->subject("Actualización de estado de tu pedido #{$pedido->id}");
+    });
+}
+public function ticketPdf($id)
+{
+    $pedido = Pedido::with('items', 'user')->findOrFail($id);
+
+    $pdf = Pdf::loadView('admin.ticket', [
+        'pedido' => $pedido
+    ])->setPaper('a6', 'portrait'); // tamaño ticket
+
+    return $pdf->download("ticket_pedido_{$pedido->id}.pdf");
+}
+
 public function filtrar(Request $request)
 {
     $opc = $request->opc;
@@ -209,7 +267,13 @@ public function filtrar(Request $request)
         ->select('pedidos.id','pedidos.estado','pedidos.fecha','pedidos.numero_guia', 'users.name as cliente');
 
     if (!empty($valor)) {
-        $query->where($opc, $operador, $valor);
+        if ($opc == 'fecha') {
+            $query->whereDate('pedidos.fecha', $valor);
+        } elseif ($opc == 'estado') {
+            $query->where('pedidos.estado', $valor);
+        } elseif ($opc == 'cliente') {
+            $query->where('users.name', 'like', "%{$valor}%");
+        }
     }
 
     $pedidos = $query->paginate(10);

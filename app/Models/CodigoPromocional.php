@@ -13,4 +13,10 @@ class CodigoPromocional extends Model
         'fecha_ini',
         'fecha_fin',
     ];
+
+    public function productos()
+{
+    return $this->belongsToMany(Producto::class, 'codigo_producto');
+}
+
 }

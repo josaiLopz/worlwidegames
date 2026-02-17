@@ -8,6 +8,11 @@ class Imagen extends Model
 {
     //
     protected $fillable = [
-        'ruta', 'descripcion',
+        'ruta', 'descripcion','producto_id',
     ];
+        public function producto()
+
+    {
+        return $this->belongsTo(\App\Models\Producto::class);
+    }
 }

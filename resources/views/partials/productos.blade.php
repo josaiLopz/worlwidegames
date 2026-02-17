@@ -3,11 +3,14 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
 <div class="d-flex flex-wrap gap-4 justify-content-start">
-    @foreach ($productos->take(12) as $producto) 
-        @php
-            $imgs = $producto->imagenes ?? collect();
-            $portada = $imgs->first()->ruta ?? 'img/default.png';
-        @endphp
+@foreach ($productos->take(12) as $producto)
+    @if ($producto->stock <= 0)
+        @continue
+    @endif
+    @php
+        $imgs = $producto->imagenes ?? collect();
+        $portada = $imgs->first()->ruta ?? 'img/default.png';
+    @endphp
 
         <div style="flex: 1 1 250px; max-width: 300px;">
             <div class="card product-card h-100 position-relative">
@@ -39,8 +42,40 @@
                     </div>
                     <p class="card-desc clamp-2 mb-2">{{ $producto->descripcion }}</p>
                     <div class="d-flex align-items-center justify-content-between">
-                        <span class="price mb-0">$ {{ number_format($producto->precio, 2, '.', ',') }}</span>
+                        @php
+                            $promo = $producto->codigosPromocionales()
+                                            ->where('fecha_ini', '<=', now())
+                                            ->where('fecha_fin', '>=', now())
+                                            ->first();
+
+                            $precioFinal = $promo
+                                        ? ($promo->tipo === 'fijo'
+                                                ? max($producto->precio - $promo->descuento, 0)
+                                                : round($producto->precio * (1 - $promo->descuento / 100), 2))
+                                        : $producto->precio;
+                        @endphp
+
+                        @if($promo)
+                                       <div class="mt-1">
+                      <small class="text-muted">
+                          V&aacute;lido del {{ \Carbon\Carbon::parse($promo->fecha_ini)->format('d/m/Y') }}
+                          al {{ \Carbon\Carbon::parse($promo->fecha_fin)->format('d/m/Y') }}
+                      </small>
+                  </div>
+                            <div>
+                                <span class="text-muted text-decoration-line-through">$ {{ number_format($producto->precio, 2, '.', ',') }}</span>
+                                <span class="fw-bold text-danger">$ {{ number_format($precioFinal, 2, '.', ',') }}</span>
+                            </div>
+                            <span class="badge bg-warning text-dark">
+                                {{ $promo->tipo === 'fijo' ? '$'.$promo->descuento : $promo->descuento.'%' }} OFF
+                            </span>
+                        @else
+                            <span class="price mb-0">$ {{ number_format($producto->precio, 2, '.', ',') }}</span>
+                        @endif
                     </div>
+
+                    <p class="small text-white bg-success px-2 py-1 rounded mt-1 mb-0" style="display: inline-block; font-weight: 500;">
+                        Solo en l&iacute;nea y recogida</p>
                 </div>
 
                 {{-- FAB Agregar al carrito --}}
@@ -59,7 +94,7 @@
             <div class="modal fade" id="modal-{{ $producto->id }}" tabindex="-1" aria-hidden="true">
                 <div class="modal-dialog modal-dialog-centered modal-xl modal-compact">
                     <div class="modal-content modal-tight">
-                        <button type="button" class="btn-close position-absolute top-0 end-0 m-2" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                        <!-- <button type="button" class="btn-close position-absolute top-0 end-0 m-2" data-bs-dismiss="modal" aria-label="Cerrar"></button> -->
                         <div class="modal-body p-2">
                             <div class="row g-2 align-items-stretch">
                                 <div class="col-lg-7">
@@ -98,26 +133,64 @@
                                     <br>
                                     <p class="text-muted clamp-3 mb-2">{{ $producto->descripcion }}</p>
                                     <br><br>
+                                                       
+                                    @if($promo)
+                                      <div class="mt-2">
+                                          <small class="text-muted" style="color: #FFD700">
+                                              Promoci&oacute;n v&aacute;lida del {{ \Carbon\Carbon::parse($promo->fecha_ini)->format('d/m/Y') }}
+                                              al {{ \Carbon\Carbon::parse($promo->fecha_fin)->format('d/m/Y') }}
+                                          </small>
+                                      </div>
+                                    @endif
+
                                     <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
                                         <div class="d-flex align-items-center gap-1" style="margin-top:120px; ">
                                             <span class="badge bg-light text-dark border small">{{ $galeria->count() }} img</span>
                                             <span class="badge bg-light text-dark border small">Stock: {{ $producto->stock }}</span>
-                                            <span class="h6 mb-0 fw-bold" style="margin-left:130px;">$ {{ number_format($producto->precio, 2, '.', ',') }}</span>
+                                            <div class="d-flex align-items-center justify-content-between">
+                                                @php
+                                                    $promo = $producto->codigosPromocionales()
+                                                                    ->where('fecha_ini', '<=', now())
+                                                                    ->where('fecha_fin', '>=', now())
+                                                                    ->first();
+
+                                                    $precioFinal = $promo
+                                                                ? ($promo->tipo === 'fijo'
+                                                                        ? max($producto->precio - $promo->descuento, 0)
+                                                                        : round($producto->precio * (1 - $promo->descuento / 100), 2))
+                                                                : $producto->precio;
+                                                @endphp
+
+                                                @if($promo)
+                                                    <div>
+                                                        <span class="text-muted text-decoration-line-through">$ {{ number_format($producto->precio, 2, '.', ',') }}</span>
+                                                        <span class="fw-bold text-danger">$ {{ number_format($precioFinal, 2, '.', ',') }}</span>
+                                                    </div>
+                                                    <span class="badge bg-warning text-dark">
+                                                        {{ $promo->tipo === 'fijo' ? '$'.$promo->descuento : $promo->descuento.'%' }} OFF
+                                                    </span>
+                                                @else
+                                                    <span class="price mb-0">$ {{ number_format($producto->precio, 2, '.', ',') }}</span>
+                                                @endif
+                                            </div>
                                         </div>
-                                       
+                                        <p class="small text-white bg-success px-2 py-1 rounded mt-1 mb-0" style="display: inline-block; font-weight: 500;">
+                                        Solo en l&iacute;nea y recogida</p>
                                     </div>
                                     <div class="d-flex gap-2 mt-auto">
                                         <form action="/carrito/agregar" method="post" class="flex-grow-1">
                                             @csrf
                                             <input type="hidden" name="id_producto" value="{{ $producto->id }}">
-                                            <button type="submit" class="btn btn-primary btn-icon-sm w-100 d-inline-flex align-items-center justify-content-center gap-1">
-                                                <i class="bi bi-cart-plus"></i><span>Añadir</span>
+                                            <button type="submit" class="btn btn-success w-100 d-flex align-items-center justify-content-center gap-2 shadow-sm rounded-3">
+                                                <i class="bi bi-cart-plus fs-5"></i>
+                                                <span class="fw-semibold">A&ntilde;adir</span>
                                             </button>
                                         </form>
-                                        <button type="button" class="btn btn-outline-secondary btn-icon-sm d-inline-flex align-items-center gap-1" data-bs-dismiss="modal">
-                                            <i class="bi bi-x-lg"></i><span>Cerrar</span>
+                                        <button type="button" class="btn btn-outline-secondary d-flex align-items-center justify-content-center gap-2 shadow-sm rounded-3" data-bs-dismiss="modal">
+                                            <i class="bi bi-x-lg fs-5"></i>
+                                            <span class="fw-semibold">Cerrar</span>
                                         </button>
-                                    </div>
+                                        </div>
                                 </div>
 
                             </div>
@@ -146,7 +219,6 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   });
 
-  // Navegación anterior/siguiente
   document.querySelectorAll('.modal').forEach(function(modal) {
     const mainImg = modal.querySelector('.img-zoom-main');
     const thumbs  = Array.from(modal.querySelectorAll('.thumb-item'));

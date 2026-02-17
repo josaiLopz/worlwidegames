@@ -27,10 +27,27 @@ class HomeController extends Controller
      *
      * @return \Illuminate\Contracts\Support\Renderable
      */
-    public function index()
-    {
-        return view('home', ['productos'=>Producto::all()]);
-    }
+public function index()
+{
+    $productos = Producto::paginate(20);
+
+    $categorias = Producto::with('categoria') 
+                    ->get()
+                    ->map(function($p){
+                        return $p->categoria->nombre ?? $p->categoria ?? 'Sin categoria';
+                    })
+                    ->unique()
+                    ->sort()
+                    ->values();
+
+    return view('home', compact('productos', 'categorias'));
+}
+
+    public function showProducto($id)
+{
+    $producto = \App\Models\Producto::findOrFail($id);
+    return view('productos.show', compact('producto'));
+}
 
 
 }

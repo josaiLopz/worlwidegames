@@ -15,7 +15,9 @@ class Categoria extends Model
     protected $fillable = [
         'nombre',
         'descripcion',
-        'portada'
+        'portada',
+        'color',
+        'tipo'
     ];
 
     public function productos()

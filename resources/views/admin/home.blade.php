@@ -10,36 +10,29 @@
                 <div class="card-body">
 
                     {{-- ========== FILTRO (mejorado, misma funcionalidad) ========== --}}
-                    <form action="{{ route('pedido.filtrar') }}" method="post" class="mb-3">
-                        @csrf
-                        <div class="row g-2 align-items-end">
-                            <div class="col-12 col-md-3">
-                                <label for="opc" class="form-label mb-1">Buscar por</label>
-                                <div class="input-group input-group-sm has-icon-left">
-                                    <span class="input-group-text"><i class="fa-solid fa-filter"></i></span>
-                                    <select name="opc" id="opc" class="form-select">
-                                        <option value="fecha" {{ old('opc')==='fecha'?'selected':'' }}>Fecha</option>
-                                        <option value="estado" {{ old('opc')==='estado'?'selected':'' }}>Estado</option>
-                                    </select>
+                          <form action="{{ route('pedido.filtrar') }}" method="post" class="mb-3">
+                            @csrf
+                            <div class="row justify-content-end">
+                                <div class="col-auto">
+                                    <div class="input-group input-group search-group">
+                                        <!-- Select -->
+                                        <select name="opc" id="opc" class="form-select rounded-start">
+                                            <option value="fecha" {{ old('opc')==='fecha'?'selected':'' }}>Fecha</option>
+                                            <option value="estado" {{ old('opc')==='estado'?'selected':'' }}>Estado</option>
+                                            <option value="cliente" {{ old('opc')==='cliente'?'selected':'' }}>Cliente</option>
+                                        </select>
+                        
+                                        <!-- Input -->
+                                        <input class="form-control" type="text" name="valor" value="{{ old('valor') }}" placeholder="Escribe el valor a buscar">
+                        
+                                        <!-- Botón -->
+                                        <button class="btn btn-outline-primary" type="submit">
+                                            <i class="fa-solid fa-magnifying-glass"></i>
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
-
-                            <div class="col-12 col-md-6">
-                                <label class="form-label mb-1">Valor</label>
-                                <div class="input-group input-group-sm has-icon-left">
-                                    <span class="input-group-text"><i class="fa-solid fa-magnifying-glass"></i></span>
-                                    <input class="form-control" type="text" name="valor" value="{{ old('valor') }}" placeholder="Escribe el valor a buscar">
-                                </div>
-                            </div>
-
-                            <div class="col-12 col-md-3">
-                                <label class="form-label mb-1 invisible d-none d-md-block"> </label>
-                                <button class="btn btn-primary w-100" type="submit">
-                                    <i class="fa-solid fa-magnifying-glass me-1"></i> Buscar
-                                </button>
-                            </div>
-                        </div>
-                    </form>
+                        </form>
 
                     {{-- ========== TABLA ========== --}}
                     <div class="table-responsive">
@@ -81,6 +74,7 @@
                                                             <option value="Pendiente_Pago">Pendiente Pago</option>
                                                             <option value="facturado">Facturado</option>
                                                             <option value="entregado">Entregado</option>
+                                                            <option value="cancelado">Cancelado</option>
                                                         </select>
 
                                                         {{-- Puntito de estado dentro del mismo select (decorativo) --}}
@@ -107,6 +101,11 @@
                                                     data-bs-toggle="tooltip" data-bs-title="Mostrar productos">
                                                     <i class="fa-solid fa-box-open"></i>
                                                 </a>
+                                                <a class="btn btn-outline-success btn-sm me-1"
+   href="{{ route('pedido.ticket', $pedido->id) }}"
+   data-bs-toggle="tooltip" data-bs-title="Descargar ticket">
+   <i class="fa-solid fa-print"></i>
+</a>
                                                 <button type="submit"
                                                     class="btn btn-primary btn-sm"
                                                     data-bs-toggle="tooltip" data-bs-title="Guardar cambios">
@@ -123,7 +122,7 @@
                     @yield('item')
 
                     <div class="d-flex justify-content-end">
-                        {{ $pedidos->links() }}
+                    {{ $pedidos->links('pagination::bootstrap-5') }}
                     </div>
                 </div>
             </div>
@@ -133,10 +132,8 @@
 
 {{-- ====== Estilos ====== --}}
 <style>
-/* icono a la izquierda en input-group */
 .has-icon-left .input-group-text { max-width: 44px; justify-content: center; }
 
-/* Select coloreado + puntito de estado */
 .status-colored {
     transition: background-color .2s ease, color .2s ease, border-color .2s ease;
     text-transform: capitalize;
@@ -161,6 +158,18 @@
 .status-colored:focus { outline: none; box-shadow: 0 0 0 .2rem rgba(13,110,253,.1); }
 
 .table td, .table th { vertical-align: middle; }
+
+.search-group .form-select,
+.search-group .form-control,
+.search-group .btn {
+    height: 30px;       
+    line-height: 1.2;   
+    font-size: 0.875rem;
+}
+
+.search-group .form-control {
+    border-radius: 1;
+}
 </style>
 
 {{-- ====== JS: tooltips + color en el MISMO select + guía inline ====== --}}
@@ -175,20 +184,20 @@ document.addEventListener('DOMContentLoaded', function () {
         'enviado':         { bg:'bg-info',     text:'text-white',  border:'border-info',     dot:'#0dcaf0' },
         'Pendiente_Pago':  { bg:'bg-warning',  text:'text-dark',   border:'border-warning',  dot:'#ffc107' },
         'facturado':       { bg:'bg-primary',  text:'text-white',  border:'border-primary',  dot:'#0d6efd' },
-        'entregado':       { bg:'bg-success',  text:'text-white',  border:'border-success',  dot:'#198754' }
+        'entregado':       { bg:'bg-success',  text:'text-white',  border:'border-success',  dot:'#198754' },
+            'cancelado':       { bg:'bg-danger',   text:'text-white',  border:'border-danger',   dot:'#dc3545' }
+
     };
 
     function applyStatusStyle(selectEl){
         const val = (selectEl.value || '').trim();
         const cfg = STATUS_UI[val] || { bg:'bg-secondary', text:'text-white', border:'border-secondary', dot:'#6c757d' };
 
-        // limpia clases previas de Bootstrap relevantes
         selectEl.classList.remove(
             'bg-success','bg-info','bg-warning','bg-primary','bg-secondary',
             'text-white','text-dark',
             'border-success','border-info','border-warning','border-primary','border-secondary'
         );
-        // aplica nuevas
         selectEl.classList.add(cfg.bg, cfg.text, cfg.border);
 
         // puntito
@@ -200,13 +209,10 @@ document.addEventListener('DOMContentLoaded', function () {
         if (wrap) wrap.style.display = (val === 'enviado') ? 'flex' : 'none';
     }
 
-    // Inicializa todos los selects con su valor inicial (server o actual)
     document.querySelectorAll('.estado-select').forEach(selectEl => {
-        // si el backend no refresca selected, toma data-init
         if (!selectEl.value && selectEl.dataset.init) {
             selectEl.value = selectEl.dataset.init;
         }
-        // si ya hay número de guía y estado = enviado, mantener visible
         const guiaInput = selectEl.closest('td').querySelector('.numero-guia-input');
         if (selectEl.value === 'enviado' && guiaInput && guiaInput.value) {
             const wrap = selectEl.closest('td').querySelector('.numero-guia-wrap');

@@ -16,8 +16,8 @@
                     <p>Monto pagado: <strong>{{$amount}} {{ $currency}}</strong></p>
 
                     <div class="mt-4">
-                        <a href="{{ route('welcome') }}" class="btn btn-primary">Volver al inicio</a>
-                        <a href="" class="btn btn-secondary" target="_blank">Generar Recibo (PDF)</a>
+                        <a href="{{ route('home') }}" class="btn btn-primary">Volver al inicio</a>
+                       
                     </div>
                 </div>
             </div>

@@ -15,6 +15,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'is_admin' => App\Http\Middleware\IsAdminMiddleware::class,
         ]);
+        $middleware->validateCsrfTokens(except: [
+            'contact/send',
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

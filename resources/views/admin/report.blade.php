@@ -2,7 +2,7 @@
 <html>
 <head>
   <meta charset="utf-8">
-  <title>Reporte de Pedidos</title>
+  <title>worldwidegames</title>
   <style>
     body { font-family: DejaVu Sans, Arial, sans-serif; font-size: 12px; }
     h2 { margin: 0 0 10px; }

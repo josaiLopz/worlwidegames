@@ -6,38 +6,21 @@
 @push('styles')
 <link rel="stylesheet" href="{{ asset('css/contenido.css') }}">
 @endpush
-
 @php
-    /**
-     * Resuelve una URL de imagen a partir de posibles campos del modelo.
-     * Ajusta los nombres de campo según tu esquema: imagen, imagen_url, image, foto, etc.
-     */
     function productoImageUrl($producto) {
         $candidatos = [
-            $producto->imagen_url ?? null,
+            $producto->imagen_url ?? null, // ya viene desde el controller
             $producto->imagen ?? null,
             $producto->image ?? null,
             $producto->foto ?? null,
         ];
         foreach ($candidatos as $c) {
             if (!$c) continue;
-            // ¿Es una URL absoluta?
-            if (filter_var($c, FILTER_VALIDATE_URL)) {
-                return $c;
-            }
-            // Caso contrario, asume que es ruta en storage/public
-            try {
-                return \Illuminate\Support\Facades\Storage::url($c);
-            } catch (\Throwable $e) {
-                // sigue intentando con el siguiente candidato
-            }
+            if (filter_var($c, FILTER_VALIDATE_URL)) return $c;
+            try { return \Illuminate\Support\Facades\Storage::url($c); } catch (\Throwable $e) {}
         }
-        // Placeholder si no hay imagen
         return 'https://via.placeholder.com/64x64?text=IMG';
     }
-
-    // Si tienes el número/id de pedido, opcionalmente pásalo a la vista como $pedidoId
-    $pedidoTitulo = isset($pedidoId) ? "# de pedido: {$pedidoId}" : "# de pedido";
 @endphp
 
 <!-- Modal -->
@@ -46,6 +29,7 @@
         <div class="modal-content border-0 shadow">
             <div class="modal-header">
                 <h5 class="modal-title" id="productoModalLabel">{{ $pedidoTitulo }}</h5>
+                
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
 
@@ -61,30 +45,19 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach($productos as $producto)
-                                @php $img = productoImageUrl($producto); @endphp
-                                <tr>
-                                    <td class="text-center">
-                                        <img
-                                            src="{{ $img }}"
-                                            alt="Imagen de {{ $producto->nombre }}"
-                                            class="rounded border"
-                                            width="64" height="64"
-                                            loading="lazy"
-                                            onerror="this.src='';"
-                                        >
-                                    </td>
-                                    <td class="fw-semibold text-break">
-                                        {{ $producto->nombre }}
-                                    </td>
-                                    <td class="text-muted text-break d-none d-md-table-cell">
-                                        {{ $producto->descripcion }}
-                                    </td>
-                                    <td class="text-center">
-                                        <span class="badge bg-primary">{{ $producto->cantidad }}</span>
-                                    </td>
-                                </tr>
-                            @endforeach
+                           @foreach($productos as $producto)
+  <tr>
+   <td>
+      <img src="{{ $producto->imagen_src }}" width="64" height="64">
+      <br>
+      
+    </td>
+    <td class="fw-semibold text-break">{{ $producto->nombre }}</td>
+    <td class="text-muted text-break d-none d-md-table-cell">{{ $producto->descripcion }}</td>
+    <td class="text-center"><span class="badge bg-primary">{{ $producto->cantidad }}</span></td>
+  </tr>
+@endforeach
+
 
                             @if(empty($productos) || count($productos) === 0)
                                 <tr>
